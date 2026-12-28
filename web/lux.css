@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Figtree:wght@400;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Figtree,system-ui,sans-serif;background:#10132a;color:#f3f1ff;padding:20px 14px 40px}
+main{max-width:1000px;margin:auto}h1,h2{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;margin-bottom:6px}h2{font-size:1.2rem;margin-bottom:10px}
+.card{background:#1a1f3d;border-radius:16px;padding:18px;margin-top:16px}
+input,select,button,.btn{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #3a4272;background:#12162f;color:inherit;width:100%;margin-top:8px}
+button,.btn{background:#ffb627;border-color:#ffb627;color:#1a1200;font-weight:600;cursor:pointer;display:block;text-align:center;text-decoration:none}
+button:disabled{opacity:.4;cursor:not-allowed}:focus-visible{outline:3px solid #7ee8fa;outline-offset:2px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #2d345e;flex-wrap:wrap}.line button,.chips button{width:auto;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chips button{background:#12162f;color:#f3f1ff;border-color:#3a4272}.chips button.on{background:#ffb627;color:#1a1200}
+.msg{color:#ff9d9d;margin-top:8px}
+/* cinematic finish: grain texture, soft bloom, warm grade */
+body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),radial-gradient(70% 45% at 15% 0,#5a2a6e66,transparent),radial-gradient(60% 45% at 90% 10%,#1f8a8055,transparent),#0c0e20;background-attachment:fixed;min-height:100vh}
+.card{background:linear-gradient(160deg,#232a52cc,#14182fe6);border:1px solid #ffffff1c;box-shadow:inset 0 1px 0 #ffffff14,0 18px 45px #0007;backdrop-filter:blur(10px)}
+h1{background:linear-gradient(180deg,#fff6d8,#ffb627);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ffb62766)}
+button,.btn{transition:box-shadow .2s,transform .2s}button:hover:enabled,.btn:hover,.chips button.on{box-shadow:0 0 18px #ffb62788}button:hover:enabled{transform:translateY(-1px)}

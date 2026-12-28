@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><link rel="stylesheet" href="/lux.css">
+<style>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.stats div{background:#12162f;border-radius:12px;padding:14px}.stats b{display:block;font-size:1.6rem;color:#ffb627}#three{position:relative;height:420px;border-radius:14px;overflow:hidden;touch-action:none;background:#070606}#three canvas{position:absolute;left:0;top:0;width:100%;height:100%}#pip{display:none}</style>
+<main><h1>Admin dashboard</h1><a class="btn" href="/pos">Open counter and 3D hall</a>
+<section class="card"><h2>Today</h2><div class="stats" id="stats"></div><button id="autoBtn"></button></section>
+<section class="card"><h2>Live 3D hall</h2><p>Today’s booked seats. Drag to look around.</p><div class="chips"><select id="hm" aria-label="Movie" style="width:auto"></select><select id="hs" aria-label="Show time" style="width:auto"></select><button data-hall="end">End show</button><button data-hall="full">Full screen</button></div><div id="three"><div id="pip"></div></div><div id="map" hidden></div><select id="shot" hidden><option value=""></option></select></section>
+<section class="card"><h2>Waiting for approval</h2><div id="pending"></div></section>
+<section class="card"><h2>Movies</h2><div id="movies"></div><div id="player"></div><input id="mn" placeholder="Movie name"><input id="mp" type="number" min="1" placeholder="Ticket price (Rs.)"><input id="ml" type="url" placeholder="Movie or trailer link (YouTube, Google Drive or .mp4)"><button id="addM">Add movie</button></section>
+<section class="card"><h2>Show times</h2><div class="chips" id="shows"></div><input id="st" type="time" aria-label="New show time"><button id="addS">Add show time</button></section>
+<section class="card"><h2>All bookings</h2><input id="q" placeholder="Search name, phone, movie or seat"><button id="csv">Download CSV</button><div id="all"></div></section>
+<section class="card"><h2>Employees</h2><div id="staff"></div><input id="u" placeholder="New username"><input id="p" type="password" placeholder="Password (6+ characters)"><button id="add">Create employee login</button></section>
+<div class="msg" id="m" role="status"></div><button id="out">Log out</button></main>
+<script src="/three.min.js"></script><script src="/csm.js"></script><script src="/fx.js"></script><script src="/crowd.js"></script><script src="/hall3d.js"></script><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let s,P;const cur={},sel=new Set(),ROWS=[...'ABCDEFGHIJKLMNOPQRST'],toggle=()=>{};
+async function hall(){P=await(await fetch('/api/public')).json();for(const[id,list]of[['hm',P.movies.map(m=>m.name)],['hs',P.shows]]){const e=$(id),v=e.value;e.innerHTML=list.map(x=>`<option>${esc(x)}</option>`).join('');if(list.includes(v))e.value=v}
+cur.movie=$('hm').value;cur.show=$('hs').value;try{if(!window.hallCanvas)hall3d();redraw(new Set(P.taken[[cur.movie,P.today,cur.show].join('|')]||[]))}catch(e){console.error(e);$('three').textContent='3D is not supported on this device'}}
+document.addEventListener('change',e=>{if(e.target.id=='hm'||e.target.id=='hs')hall()});
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),d=await r.json();$('m').textContent=d.error||'';load();return r.ok}
+const set=(action,value)=>post('/api/settings',{action,value});
+const found=()=>s.recent.filter(t=>[t.name,t.phone,t.movie,t.id,...t.seats].join(' ').toLowerCase().includes($('q').value.toLowerCase()));
+const info=t=>`<span>${esc(t.name)} (${esc(t.phone)})<br><small>${esc(t.movie)}, ${t.date} ${esc(t.show)}, ${t.seats.join(' ')}, Rs. ${t.total}</small></span>`;
+function all(){$('all').innerHTML=found().slice(0,50).map(t=>`<div class="line">${info(t)}${t.status=='booked'?`<button data-cancel="${t.id}">Cancel booking</button>`:'<small>Cancelled</small>'}</div>`).join('')||'<p>No bookings yet</p>'}
+async function load(){const r=await fetch('/api/stats');if(!r.ok)return location='/login';s=await r.json();
+$('stats').innerHTML=[['Seats sold',s.sold+' / '+s.capacity],['Sold online',s.online],['Checked in',s.entered],["Today's cash",'Rs. '+s.cash],['All-time booking value','Rs. '+s.revenue]].map(x=>`<div>${x[0]}<b>${x[1]}</b></div>`).join('');
+$('autoBtn').textContent=s.auto?'Automatic approval is on. Turn off':'Automatic approval is off. Turn on';
+$('pending').innerHTML=s.pending.map(t=>`<div class="line">${info(t)}<span><button data-id="${t.id}" data-ok="1">Approve</button> <button data-id="${t.id}">Reject</button></span></div>`).join('')||'<p>Nothing to approve</p>';
+$('movies').innerHTML=s.movies.map(m=>`<div class="line"><span>${esc(m.name)}, Rs. ${+m.price}<br><small>${m.link?esc(m.link):"No link"}</small></span><span><button data-play="${esc(m.name)}">Play</button> <button data-link="${esc(m.name)}">Set link</button></span><button data-movie="${esc(m.name)}">Delete</button></div>`).join('');
+$('shows').innerHTML=s.shows.map(v=>`<button data-show="${esc(v)}">${esc(v)} ✕</button>`).join('');
+$('staff').innerHTML=s.staff.map(x=>`<div class="line"><span>${esc(x.name)}: ${x.seats} seats today</span><button data-del="${esc(x.name)}">Remove</button></div>`).join('');all()}
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.id)post('/api/approve',{id:d.id,ok:!!d.ok});if(d.del&&confirm('Remove '+d.del+'?'))post('/api/employee',{user:d.del,delete:true});
+if(d.movie&&confirm('Delete '+d.movie+'?'))set('delMovie',d.movie);if(d.show&&confirm('Remove this show time?'))set('delShow',d.show);if(d.cancel&&confirm('Cancel this booking?'))set('cancel',d.cancel)});
+document.addEventListener('click',e=>{const{play,link}=e.target.dataset;
+if(link!=null){const x=prompt('Paste the movie link');if(x!==null)set('setLink',{name:link,link:x})}
+if(play!=null){const u=s.movies.find(m=>m.name==play).link||'',y=u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|live\/|embed\/)([\w-]{11})/),g=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/),st='style="width:100%;aspect-ratio:16/9;border:0;margin-top:12px"';
+$('player').innerHTML=y||g?`<iframe ${st} src="${y?'https://www.youtube.com/embed/'+y[1]+'?autoplay=1':'https://drive.google.com/file/d/'+g[1]+'/preview'}" allow="autoplay;fullscreen;encrypted-media" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`:/\.(mp4|webm|m4v|ogv)(\?|$)/i.test(u)?`<video ${st} src="${esc(u)}" controls autoplay></video>`:'<p class="msg">Add a YouTube, Google Drive or .mp4 link first</p>'}});
+$('autoBtn').onclick=()=>set('auto',!s.auto);$('q').oninput=all;
+$('addM').onclick=async()=>{if(await set('addMovie',{name:$('mn').value,price:$('mp').value,link:$('ml').value}))$('mn').value=$('mp').value=$('ml').value=''};$('addS').onclick=()=>set('addShow',$('st').value);
+$('add').onclick=async()=>{if(await post('/api/employee',{user:$('u').value,pw:$('p').value}))$('u').value=$('p').value=''};
+$('csv').onclick=()=>{const c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['ID','Name','Phone','Movie','Date','Show','Seats','Total','Status'].join()+'\n'+found().map(t=>[t.id,t.name,t.phone,t.movie,t.date,t.show,t.seats.join(' '),t.total,t.status].map(c).join()).join('\n')]));a.download='bookings.csv';a.click()};
+$('out').onclick=async()=>{await post('/api/logout',{});location='/login'};
+load();hall();setInterval(()=>{load();hall()},8000);
+</script>

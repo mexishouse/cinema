@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Staff login</title><link rel="stylesheet" href="/lux.css">
+<style>body{min-height:100vh;display:grid;place-items:center;background:radial-gradient(60% 50% at 50% 0,#4a5bd855,transparent),repeating-linear-gradient(90deg,#3b0d18 0 34px,#5a1424 52px,#3b0d18 70px)}
+.box{width:min(400px,100%);background:#12162ff2;border:1px solid #ffb62755;border-radius:22px;padding:30px;box-shadow:0 30px 70px #000a}
+.scr{height:26px;border-top:5px solid #7ee8fa;border-radius:50%/100% 100% 0 0;filter:drop-shadow(0 -8px 14px #7ee8fa)}h1{font-size:2rem;text-align:center}p{text-align:center;color:#aab3e0;margin-bottom:12px}
+label{display:block;margin-top:14px;font-weight:600}.show{display:flex;gap:8px;align-items:center;margin-top:10px}.show input{width:auto;margin:0}</style>
+<main class="box"><div class="scr"></div><h1>Muzammil Cinema</h1><p>Admin and employee sign in</p>
+<form id="f"><label for="u">Username</label><input id="u" autocomplete="username" required><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
+<label class="show"><input type="checkbox" onchange="p.type=this.checked?'text':'password'">Show password</label><button>Sign in</button><div class="msg" id="m" role="alert"></div></form><a class="btn" href="/" style="background:none;color:#ffb627">Back to booking</a></main>
+<script>f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u.value.trim(),pw:p.value})}),d=await r.json();if(r.ok)location=d.role=='admin'?'/admin':'/pos';else m.textContent=d.error}</script>

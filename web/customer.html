@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muzammil Cinema</title><link rel="stylesheet" href="/lux.css">
+<style>.screen{height:34px;margin:4px 8% 16px;border-top:5px solid #7ee8fa;border-radius:50%/100% 100% 0 0;text-align:center;padding-top:8px;color:#9fb0e0}
+.wrap{overflow-x:auto}#map{min-width:640px}.r{display:grid;grid-template-columns:18px repeat(28,1fr);gap:3px;margin-bottom:4px;align-items:center;font-size:11px}
+.s{margin:0;padding:0;height:22px;font-size:9px;border:0;border-radius:6px 6px 3px 3px;background:#45454f;color:#fff}.s.v{background:#1f8a80}.s.on{background:#ffb627;color:#000}.s:disabled{background:#ff3b5c;color:#fff;opacity:1}
+.s:nth-of-type(7),.s:nth-of-type(21){margin-right:8px}
+#three{position:relative;height:min(62vh,560px);min-height:340px;border-radius:14px;overflow:hidden;touch-action:none;background:#070606}
+#three canvas{position:absolute;left:0;top:0;width:100%;height:100%}#pip{display:none}#three canvas{z-index:1}#three.ctl canvas{pointer-events:none}#onscreen{position:absolute;left:0;top:0;width:960px;height:436px;transform-origin:0 0;background:#000}#onscreen>*{width:100%;height:100%;border:0}#zoom{justify-content:center;margin:8px 0 0}
+.rc{background:#fff;color:#14162b;border-radius:16px;padding:18px;text-align:center}.rc svg{width:200px;height:200px}
+#bar{box-shadow:0 -8px 30px #000a;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 10px}#bar h2,#bar .msg{grid-column:1/-1;margin:0}@media(max-width:700px){#bar{position:static}}.hero{text-align:center;padding:10px 0 4px}.hero small{letter-spacing:.3em;text-transform:uppercase;color:#7ee8fa}.bulbs{height:10px;margin:10px auto;max-width:520px;background:radial-gradient(circle,#ffe3a1 3px,#ffb62755 4px,transparent 6px) 0 0/26px 10px;animation:glow 1.6s ease-in-out infinite alternate}@keyframes glow{to{opacity:.4}}@media(prefers-reduced-motion:reduce){.bulbs{animation:none}}
+</style>
+<main><header class="hero"><div class="bulbs"></div><small>Now showing</small><h1>Muzammil Cinema</h1><p>Pick a movie, choose your seats, get your QR ticket.</p><div class="bulbs"></div></header><div id="ticket"></div>
+<section class="card"><h2>Watch from your seat</h2><p>For paid tickets. Each seat on a ticket can use one device.</p><input id="key" placeholder="Ticket code (under your QR)"><button id="join">Join the show</button><p id="live" role="status"></p></section>
+<section class="card"><h2>Movie</h2><div class="chips" id="movie"></div><h2>Date</h2><div class="chips" id="date"></div><h2>Show time</h2><div class="chips" id="show"></div></section>
+<section class="card"><div class="chips"><button id="b2" class="on">Seat map</button><button id="b3">3D hall</button><button data-hall="end">End show</button><button data-hall="full">Full screen</button><button id="vc">Video controls</button><button id="eye">360° view from my seat</button><select id="shot" style="width:auto;margin:0" aria-label="Camera"><option value="">Camera: free</option><option value="orbit">Orbit</option><option value="dolly">Dolly in</option><option value="crane">Crane up</option></select>
+<select id="count" style="width:auto;margin:0" aria-label="Number of seats"></select><button id="auto">Pick best seats</button></div>
+<div id="flat"><div class="screen">Screen</div><div class="wrap"><div id="map"></div></div></div><div id="three" hidden><div id="pip"></div></div><div class="chips" id="zoom" hidden><button id="in">Zoom in</button><button id="out">Zoom out</button></div>
+<p><small>Grey: standard. Teal: VIP (+Rs. 300). Red: booked. Yellow: yours. In 3D, drag to look around and tap a seat.</small></p></section>
+<section class="card" id="bar"><h2 id="sum"></h2><input id="name" placeholder="Your name"><input id="phone" type="tel" placeholder="Phone number"><button id="book">Book seats</button><div class="msg" id="msg" role="status"></div></section></main>
+<script src="/qr.js"></script><script src="/three.min.js"></script><script src="/csm.js"></script><script src="/fx.js"></script><script src="/crowd.js"></script><script src="/hall3d.js"></script><script>
+const $=i=>document.getElementById(i),sel=new Set(),cur={},ROWS=[...'ABCDEFGHIJKLMNOPQRST'],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let P,tk=new Set();const vip=id=>'JKLM'.includes(id[0]),price=()=>+(P.movies.find(m=>m.name==cur.movie)||{}).price||0;
+function chips(k,a){if(!a.includes(cur[k]))cur[k]=a[0];$(k).innerHTML=a.map(x=>`<button class="${x==cur[k]?'on':''}" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}
+function draw(){chips('movie',P.movies.map(m=>m.name));chips('date',[0,1,2,3,4,5,6].map(i=>new Date(Date.parse(P.today)+i*864e5).toISOString().slice(0,10)));chips('show',P.shows);
+tk=new Set(P.taken[[cur.movie,cur.date,cur.show].join('|')]||[]);tk.forEach(x=>sel.delete(x));
+$('map').innerHTML=ROWS.map(r=>'<div class="r"><span>'+r+'</span>'+Array.from({length:28},(_,k)=>{const id=r+(k+1);return `<button class="s ${vip(id)?'v':''} ${sel.has(id)?'on':''}" data-s="${id}" ${tk.has(id)?'disabled':''} aria-label="Seat ${id}">${k+1}</button>`}).join('')+'</div>').join('');
+$('sum').textContent=sel.size?`${[...sel].join(', ')}: Rs. ${[...sel].reduce((t,x)=>t+price()+(vip(x)?300:0),0)}`:'Select your seats';
+$('book').disabled=!sel.size||!cur.movie||!cur.show;paint()}
+function toggle(id){if(!id||tk.has(id))return;if(sel.has(id))sel.delete(id);else if(sel.size<8)sel.add(id);draw()}
+function best(){const n=+$('count').value;let b,score=1e9;ROWS.forEach((r,i)=>{for(let s=1;s<=29-n;s++){const ids=Array.from({length:n},(_,k)=>r+(s+k));if(ids.some(x=>tk.has(x)))continue;const v=Math.abs(i-12)*2+Math.abs(s+(n-1)/2-14.5);if(v<score){score=v;b=ids}}});
+sel.clear();b?b.forEach(x=>sel.add(x)):$('msg').textContent='No seats together. Try fewer seats.';draw()}
+let ready=false;
+function paint(){if(ready)redraw(tk)}
+function mode(three){$('three').hidden=!three;$('zoom').hidden=!three;$('flat').hidden=three;$('b3').className=three?'on':'';$('b2').className=three?'':'on';
+if(three&&!ready)try{hall3d();ready=true;paint()}catch(e){console.error(e);mode(false);$('msg').textContent='3D is not supported on this device'}}
+$('b2').onclick=()=>{stop();mode(false)};
+function stop(){$('onscreen')?.remove();$('three').classList.remove('ctl');window.hallDark?.(false);shown=''}
+$('vc').onclick=()=>{$('vc').className=$('three').classList.toggle('ctl')?'on':''};
+$('eye').onclick=()=>{const id=[...sel].pop();if(!id)return $('msg').textContent='Select a seat first';mode(true);goSeat(id);$('msg').textContent='Drag on the hall to look around in 360°'};
+$('shot').onchange=()=>{mode(true);window.hallShot?.($('shot').value)};
+const zoom=d=>window.hallCanvas?.dispatchEvent(new WheelEvent('wheel',{deltaY:d,cancelable:true}));$('in').onclick=()=>zoom(-300);$('out').onclick=()=>zoom(300);
+for(let i=1;i<=8;i++)$('count').add(new Option(i+(i>1?' seats':' seat'),i));$('count').value=2;$('auto').onclick=()=>{$('msg').textContent='';best()};
+$('map').onclick=e=>toggle(e.target.dataset.s);
+document.addEventListener('click',e=>{const{k,v}=e.target.dataset;if(k){if(k=='movie')stop();cur[k]=v;sel.clear();draw()}});
+async function load(){P=await(await fetch('/api/public')).json();draw()}
+async function ticket(){const k=localStorage.getItem('mcTicket');if(!k)return;const r=await fetch('/api/ticket/'+k);if(!r.ok)return;const t=await r.json();
+const state=t.status!='booked'?'Cancelled':t.approval=='pending'?'Waiting for admin approval':t.entered?'Checked in':'Confirmed. Show this QR code at the entrance.';
+const q=qrcode(0,'M');q.addData(t.code);q.make();
+$('ticket').innerHTML=`<section class="card"><div class="rc"><h2>Ticket ${t.id}</h2><p>${esc(t.movie)}<br>${t.date}, ${esc(t.show)}<br>Seats ${t.seats.join(', ')}<br>Rs. ${t.total}, pay at the counter</p>${t.status=='booked'?q.createSvgTag({cellSize:5,margin:16,scalable:true})+'<br><small>'+t.code+'</small>':''}<p><b>${state}</b></p><p><small>Take a screenshot to keep this ticket.</small></p></div></section>`}
+$('book').onclick=async()=>{$('book').disabled=true;const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...cur,seats:[...sel],name:$('name').value,phone:$('phone').value})}),d=await r.json();
+$('msg').textContent=d.error||'';if(r.ok){localStorage.setItem('mcTicket',d.token);sel.clear();await ticket();scrollTo({top:0,behavior:'smooth'})}load()};
+load().then(()=>mode(true));ticket();setInterval(()=>{load();ticket()},8000);
+let shown='',joined=false;
+const device=localStorage.getItem('mcDevice')||Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mcDevice',device);
+function player(u,t){const y=u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|live\/|embed\/)([\w-]{11})/),g=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/),a='allow="autoplay;fullscreen;encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"';
+if(y)return `<iframe src="https://www.youtube.com/embed/${y[1]}?autoplay=1&rel=0&start=${t|0}" ${a}></iframe>`;if(g)return `<iframe src="https://drive.google.com/file/d/${g[1]}/preview" ${a}></iframe>`;return `<video src="${esc(u)}" controls autoplay playsinline></video>`}
+async function watch(){if(!joined)return;const r=await fetch('/api/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('key').value||localStorage.getItem('mcTicket'),device})}),d=await r.json();
+if(!r.ok){if(shown)stop();return $('live').textContent=d.error}
+if(!d.link){if(shown){stop();window.hallEnd?.();$('live').textContent='The show has ended'}else $('live').textContent='Waiting for the cinema to start your show';return}
+const v=$('three').querySelector('video');
+if(shown!=d.link){stop();Object.assign(cur,{movie:d.movie,date:d.date,show:d.show});draw();mode(true);if(!ready)return;window.hallReset();goSeat(d.seat);
+const box=document.createElement('div');box.id='onscreen';box.innerHTML=player(d.link,d.elapsed);$('three').prepend(box);shown=d.link;window.hallDark(true);
+const n=box.querySelector('video');if(n){n.onloadedmetadata=()=>n.currentTime=d.elapsed;n.play().catch(()=>{n.muted=true;n.play().catch(()=>{})})}
+$('live').textContent='Live from seat '+d.seat+'. Use Video controls for sound and playback.';$('three').scrollIntoView({behavior:'smooth'})}
+else if(v&&!v.ended&&Math.abs(v.currentTime-d.elapsed)>2)v.currentTime=d.elapsed}
+$('join').onclick=()=>{joined=true;watch()};setInterval(watch,3000);
+</script>
